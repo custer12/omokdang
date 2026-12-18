@@ -23,6 +23,7 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="history" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
   </svg>
   <header class="topbar">
     <div class="topbar-inner">
@@ -84,6 +85,17 @@
           <div id="intersections" class="intersections" role="group" aria-label="착수 위치"></div>
           <div id="columns-bottom" class="coordinates columns bottom" aria-hidden="true"></div>
           <div id="rows-right" class="coordinates rows right" aria-hidden="true"></div>
+          <div id="result-overlay" hidden>
+            <div class="result-area">
+              <section id="result-dialog" class="result-card" aria-labelledby="result-title">
+                <div class="dialog-heading"><h2 id="result-title"></h2><button id="result-close" class="secondary icon-button" aria-label="결과 닫기"><svg><use href="#close"/></svg></button></div>
+                <dl class="result-stats"><div><dt>착수</dt><dd id="result-moves"></dd></div><div><dt>대국 시간</dt><dd id="result-time"></dd></div></dl>
+                <div class="actions"><button id="result-again" class="primary">다시 두기</button><button id="result-lobby" class="secondary">대기실로</button></div>
+                <p id="result-detail" aria-live="polite" hidden></p>
+              </section>
+            </div>
+            <button id="result-toggle" type="button" aria-label="바둑판 보기" aria-controls="result-dialog" aria-expanded="true" title="바둑판 보기"><svg><use href="#chevron"/></svg></button>
+          </div>
         </div>
         <div class="board-footer"><span>흑이 먼저 둡니다</span><span id="turn-count">0수</span></div>
       </section>
@@ -158,12 +170,6 @@
       <li>공개방은 목록에서 참가할 수 있습니다. 비공개방은 6자리 방 번호를 입력하세요.</li>
     </ul>
     <form method="dialog"><button class="primary wide">확인</button></form>
-  </dialog>
-  <dialog id="result-dialog" aria-labelledby="result-title">
-    <div class="dialog-heading"><h2 id="result-title"></h2><form method="dialog"><button class="secondary icon-button" aria-label="결과 닫기"><svg><use href="#close"/></svg></button></form></div>
-    <dl class="result-stats"><div><dt>착수</dt><dd id="result-moves"></dd></div><div><dt>대국 시간</dt><dd id="result-time"></dd></div></dl>
-    <div class="actions"><button id="result-again" class="primary">다시 두기</button><button id="result-lobby" class="secondary">대기실로</button></div>
-    <p id="result-detail" aria-live="polite" hidden></p>
   </dialog>
   <dialog id="confirm-dialog">
     <div class="dialog-heading"><h2 id="confirm-title"></h2></div>

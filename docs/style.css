@@ -59,7 +59,7 @@ h1 { font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 850; letter-spacing: -.08
 .board-footer { min-height: 43px; }
 .wood {
   --inset: 6.35%;
-  position: relative; aspect-ratio: 1; isolation: isolate; overflow: hidden; border-radius: 10px;
+  position: relative; aspect-ratio: 1; isolation: isolate; border-radius: 10px;
   background: repeating-linear-gradient(0deg, #9b5b2810 0 1px, #ffe7aa28 1px 2px, transparent 2px 5px, #ac682611 7px 8px, transparent 9px 13px, #ffd39b20 15px 16px, transparent 19px 31px),
     repeating-linear-gradient(1deg, #ac682613 0 1px, transparent 2px 18px, #ffebba22 20px 21px, transparent 22px 33px),
     linear-gradient(122deg, #f0ca90 0%, #ebbe80 39%, #e9ba7b 70%, #dfaa68 100%);
@@ -196,8 +196,52 @@ input:not([type="checkbox"]) { min-width: 0; flex: 1; color: var(--dark); paddin
 .result-stats > div { background: #edf2e8; padding: 12px; border-radius: 10px; }
 .result-stats dt { color: var(--muted); font-size: .875rem; }
 .result-stats dd { margin: 5px 0 0; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-#result-dialog { width: min(400px, calc(100% - 28px)); }
-#result-detail { text-align: center; color: var(--muted); font-size: .875rem; }
+#result-overlay {
+  --result-arrow-size: 42px;
+  --result-bottom: 4px;
+  --result-card-height: 225px;
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+}
+.result-area { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
+#result-overlay { border-radius: inherit; }
+.result-area::before {
+  content: ""; position: absolute; inset: 0; background: #10271da6;
+  opacity: 1; transition: opacity .24s ease;
+}
+.result-card {
+  position: absolute; top: 50%; left: 50%; width: min(400px, calc(100% - 24px)); padding: 17px;
+  border: 1px solid var(--border); border-radius: 15px; background: var(--paper); color: var(--dark);
+  box-shadow: 0 8px 25px #172c2080; transform: translate(-50%, -50%);
+  transition: top .24s ease, transform .24s ease, opacity .2s ease; pointer-events: auto;
+}
+#result-overlay.is-collapsed .result-area::before { opacity: 0; }
+#result-overlay.is-collapsed .result-card {
+  top: 100%; transform: translate(-50%, 8px); opacity: 0; pointer-events: none;
+}
+#result-toggle {
+  position: absolute; left: 50%;
+  top: min(calc(100% - var(--result-arrow-size) - var(--result-bottom)), calc(50% + var(--result-card-height) / 2 + 8px));
+  transform: translateX(-50%); width: var(--result-arrow-size); height: var(--result-arrow-size);
+  padding: 0; border: 1px solid #9bb49d; border-radius: 50%; background: var(--paper); color: var(--green);
+  box-shadow: 0 2px 7px #172c2055; pointer-events: auto; transition: top .24s ease, background-color .15s ease;
+}
+#result-toggle:hover { background: #eaf0e6; }
+#result-toggle:focus-visible { outline-color: var(--paper); outline-offset: 2px; }
+#result-toggle svg { transition: transform .24s ease; }
+#result-overlay.is-collapsed #result-toggle {
+  top: max(calc(100% - var(--result-arrow-size) - var(--result-bottom)), calc(97% + 2px));
+}
+#result-overlay.is-collapsed #result-toggle svg { transform: rotate(180deg); }
+#result-detail { margin-top: 8px; text-align: center; color: var(--muted); font-size: .875rem; }
+@media (max-width: 480px) {
+  #result-overlay { --result-arrow-size: 36px; }
+  .result-card { padding: 11px; }
+  .result-card .result-stats { margin: 6px 0; }
+  .result-card .result-stats > div { padding: 6px; }
+  .result-card .actions { margin-top: 7px; }
+  .result-card .dialog-heading button, .result-card .actions button { min-height: 35px; }
+  .result-card .dialog-heading h2 { font-size: 1.1rem; }
+}
 .room-number { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px dashed #adc2aa; border-radius: 10px; background: #f2f6ed; margin-top: 12px; padding: 10px 12px; }
 .room-number small { color: var(--muted); display: block; font-size: .8125rem; }
 .room-number strong { display: block; margin-top: 4px; font: 750 1.55rem ui-monospace, Consolas, monospace; letter-spacing: .15em; }

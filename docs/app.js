@@ -253,9 +253,9 @@ function renderChat() {
 }
 
 function renderResult(game, title) {
-  const dialog = $("result-dialog");
+  const overlay = $("result-overlay");
   if (!game.winner && !game.draw) {
-    if (dialog.open) dialog.close();
+    overlay.hidden = true;
     return;
   }
   const online = mode === "online";
@@ -271,11 +271,29 @@ function renderResult(game, title) {
   $("result-again").textContent = !online || !room.rematch ? "다시 두기" : pending ? "다시 두기" : "재대국 수락";
   $("result-detail").hidden = !pending;
   $("result-detail").textContent = "친구의 응답을 기다리는 중입니다.";
-  if (key !== lastResult && !document.querySelector("dialog[open]")) {
+  if (key !== lastResult || overlay.hidden) {
+    const newResult = key !== lastResult;
     lastResult = key;
-    dialog.showModal();
+    overlay.hidden = false;
+    setResultCollapsed(!newResult);
   }
 }
+
+function setResultCollapsed(collapsed) {
+  const overlay = $("result-overlay");
+  const arrow = $("result-toggle");
+  const label = collapsed ? "결과 다시 보기" : "바둑판 보기";
+  overlay.classList.toggle("is-collapsed", collapsed);
+  arrow.setAttribute("aria-expanded", String(!collapsed));
+  arrow.setAttribute("aria-label", label);
+  arrow.title = label;
+  $("result-dialog").inert = collapsed;
+}
+
+new ResizeObserver(([entry]) => {
+  const height = entry.target.offsetHeight;
+  if (height) $("result-overlay").style.setProperty("--result-card-height", height + "px");
+}).observe($("result-dialog"));
 
 function updateSound() {
   $("sound").setAttribute("aria-pressed", String(sound));
@@ -643,18 +661,28 @@ async function leaveRoom() {
 }
 
 $("leave-room").addEventListener("click", leaveRoom);
+$("result-toggle").addEventListener("click", () => {
+  setResultCollapsed(!$("result-overlay").classList.contains("is-collapsed"));
+});
+$("result-close").addEventListener("click", () => {
+  setResultCollapsed(true);
+  $("result-toggle").focus({ preventScroll: true });
+});
+$("result-overlay").addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  setResultCollapsed(true);
+  $("result-toggle").focus({ preventScroll: true });
+});
 $("result-again").addEventListener("click", () => {
   if (mode === "online") {
     roomAction("rematch");
     return;
   }
-  $("result-dialog").close();
   if (mode === "ai") clearTimeout(nextAiMove);
   games[mode] = newGame();
   render();
 });
 $("result-lobby").addEventListener("click", () => {
-  $("result-dialog").close();
   if (mode === "online") leaveRoom();
   else {
     mode = "online";
