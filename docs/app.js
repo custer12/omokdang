@@ -377,6 +377,21 @@ function setRoomMessage(text, isError = true) {
   }
 }
 
+function exitRoomView(message = "", closed = false) {
+  const code = room?.code;
+  room = null;
+  connected = true;
+  save(sessionStorage, "omok-room", "");
+  save(sessionStorage, "omok-watch", "");
+  if (closed && code) {
+    publicRooms = publicRooms.filter((entry) => entry.code !== code);
+    renderLobby();
+  }
+  setRoomMessage(message, false);
+  render();
+  if (mode === "online") refreshLobby();
+}
+
 async function api(path, body) {
   const headers = { "X-Omok-Player": playerToken };
   if (body) headers["Content-Type"] = "application/json";
@@ -440,10 +455,8 @@ async function refreshRoom() {
   } catch (error) {
     if (room?.code !== current.code) return;
     if (error.status === 404 || error.status === 403) {
-      room = null;
-      save(sessionStorage, "omok-room", "");
-      save(sessionStorage, "omok-watch", "");
-      setRoomMessage(error.message);
+      exitRoomView(error.status === 404 ? "대국방이 닫혔어요." : error.message, error.status === 404);
+      return;
     } else if (connected) {
       connected = false;
       setRoomMessage(error.message);
@@ -454,14 +467,16 @@ async function refreshRoom() {
 
 async function roomAction(action, payload = {}) {
   if (!room || roomBusy || !connected) return;
+  const current = room;
   roomBusy = true;
   setRoomMessage("");
   render();
   try {
-    acceptRoom(await api("/" + room.code + "/" + action, { ...payload, version: room.version }));
+    const value = await api("/" + current.code + "/" + action, { ...payload, version: current.version });
+    if (room?.code === current.code) acceptRoom(value);
   } catch (error) {
     await refreshRoom();
-    setRoomMessage(error.message);
+    if (room?.code === current.code) setRoomMessage(error.message);
   } finally {
     roomBusy = false;
     render();
@@ -680,32 +695,26 @@ $("chat-form").addEventListener("submit", async (event) => {
 
 async function leaveRoom() {
   if (!room || roomBusy) return;
-  if (room.color && room.ready && room.game.turn) {
-    if (!await confirmAction("방에서 나갈까요?", "기권으로 대국이 끝납니다.", "나가기")) return;
-    await roomAction("resign");
-    if (room?.game.turn) return;
-  } else if (room.color === 1 && !room.ready) {
-    roomBusy = true;
-    render();
-    try {
-      await api("/" + room.code + "/close", {});
-    } catch (error) {
-      if (error.status !== 404) {
-        await refreshRoom();
-        setRoomMessage(error.message);
-        return;
-      }
-    } finally {
-      roomBusy = false;
-      render();
-    }
+  const current = room;
+  if (!current.color) {
+    exitRoomView();
+    return;
   }
-  room = null;
-  save(sessionStorage, "omok-room", "");
-  save(sessionStorage, "omok-watch", "");
-  setRoomMessage("");
+  roomBusy = true;
   render();
-  refreshLobby();
+  try {
+    await api("/" + current.code + "/close", {});
+    exitRoomView("", true);
+  } catch (error) {
+    if (error.status === 404) {
+      exitRoomView("", true);
+    } else {
+      setRoomMessage(error.message);
+    }
+  } finally {
+    roomBusy = false;
+    render();
+  }
 }
 
 $("leave-room").addEventListener("click", leaveRoom);
