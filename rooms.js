@@ -7,13 +7,28 @@ const json = (body, status = 200) => Response.json(body, {
 const error = (message, status) => json({ error: message }, status);
 const expires = () => Date.now() + LIFETIME;
 const player = (room, token) => token === room.black ? 1 : token === room.white ? 2 : 0;
-const view = (room, color) => json({
-  code: room.code, color, ready: Boolean(room.white), game: JSON.parse(room.game),
-  version: room.version, rematch: room.rematch, drawOffer: room.draw_offer,
-  chat: JSON.parse(room.chat), chatVersion: room.chat_version,
-  blackName: room.black_name, whiteName: room.white_name, rule: room.rule,
-});
 const cleanName = (value) => typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, 20) : "";
+
+function scoreFor(game) {
+  // The current result stays in the round. Carry it forward only when a rematch starts.
+  const { blackWins = 0, whiteWins = 0, draws = 0 } = game.previousScore ?? {};
+  return {
+    blackWins: blackWins + Number(game.winner === 1),
+    whiteWins: whiteWins + Number(game.winner === 2),
+    draws: draws + Number(game.draw === true),
+  };
+}
+
+function view(room, color) {
+  const game = JSON.parse(room.game);
+  return json({
+    code: room.code, color, ready: Boolean(room.white), game,
+    score: scoreFor(game), serverTime: Date.now(),
+    version: room.version, rematch: room.rematch, drawOffer: room.draw_offer,
+    chat: JSON.parse(room.chat), chatVersion: room.chat_version,
+    blackName: room.black_name, whiteName: room.white_name, rule: room.rule,
+  });
+}
 
 async function create(db, token, settings) {
   const name = cleanName(settings.name);
@@ -124,7 +139,7 @@ export async function rooms(request, db) {
   } else {
     if (!ended) return error("진행 중인 대국이에요.", 409);
     if (rematch === other(color)) {
-      game = { ...newGame(), startedAt: Date.now() };
+      game = { ...newGame(), startedAt: Date.now(), previousScore: scoreFor(game) };
       rematch = 0;
     } else {
       rematch = color;
