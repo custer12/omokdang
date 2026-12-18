@@ -29,7 +29,7 @@ const files = new Map([
 ]);
 const port = Number(process.env.PORT || process.env.OMOK_PORT || 4173);
 const host = process.env.OMOK_HOST || "0.0.0.0";
-const webOrigin = process.env.OMOK_WEB_ORIGIN;
+const webOrigins = new Set((process.env.OMOK_WEB_ORIGIN || "").split(",").map((origin) => origin.trim()).filter(Boolean));
 const server = createServer(async (incoming, outgoing) => {
   try {
     const url = new URL(incoming.url, "http://localhost");
@@ -38,17 +38,18 @@ const server = createServer(async (incoming, outgoing) => {
       response = new Response("ok");
     } else if (url.pathname.startsWith("/api/rooms")) {
       const method = incoming.method;
-      if (webOrigin) {
+      const allowedOrigin = webOrigins.has(incoming.headers.origin);
+      if (webOrigins.size) {
         outgoing.setHeader("Vary", "Origin");
-        if (incoming.headers.origin === webOrigin) {
-          outgoing.setHeader("Access-Control-Allow-Origin", webOrigin);
+        if (allowedOrigin) {
+          outgoing.setHeader("Access-Control-Allow-Origin", incoming.headers.origin);
           outgoing.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
           outgoing.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Omok-Player");
           outgoing.setHeader("Access-Control-Max-Age", "3600");
         }
       }
       if (method === "OPTIONS") {
-        outgoing.writeHead(incoming.headers.origin === webOrigin && webOrigin ? 204 : 403).end();
+        outgoing.writeHead(allowedOrigin ? 204 : 403).end();
         return;
       }
       const chunks = [];
@@ -65,7 +66,7 @@ const server = createServer(async (incoming, outgoing) => {
         method, headers: incoming.headers,
         body: length && !["GET", "HEAD"].includes(method) ? Buffer.concat(chunks) : undefined,
       }), db);
-    } else if (!webOrigin && files.has(url.pathname) && ["GET", "HEAD"].includes(incoming.method)) {
+    } else if (!webOrigins.size && files.has(url.pathname) && ["GET", "HEAD"].includes(incoming.method)) {
       const [name, type] = files.get(url.pathname);
       response = new Response(await readFile(new URL("./docs/" + name, import.meta.url)), {
         headers: { "Content-Type": type, "Cache-Control": "no-cache" },

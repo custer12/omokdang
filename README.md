@@ -16,4 +16,4 @@ Node.js 24 이상이 설치된 환경에서 게임 폴더의 터미널을 열고
 
 ## GitHub Pages와 대국 서버
 
-Pages로 게시할 파일은 정적 웹 UI입니다. 대국 서버는 `npm start`로 별도 실행하며 `PORT`와 `OMOK_WEB_ORIGIN`을 설정할 수 있습니다. `OMOK_WEB_ORIGIN`에는 경로가 없는 Pages 출처를 넣습니다. 웹 UI의 `api-origin.js`에는 대국 서버의 HTTPS 출처를 넣습니다. 한 서버에서 게임 전체를 실행하려면 두 값을 비워 둡니다.
+Pages로 게시할 파일은 정적 웹 UI입니다. 대국 서버는 `npm start`로 별도 실행하며 `PORT`와 `OMOK_WEB_ORIGIN`을 설정할 수 있습니다. `OMOK_WEB_ORIGIN`에는 경로가 없는 Pages 출처를 넣습니다. 맞춤 도메인을 병행하면 두 출처를 쉼표로 구분합니다. 웹 UI의 `api-origin.js`에는 대국 서버의 HTTPS 출처를 넣습니다. 한 서버에서 게임 전체를 실행하려면 두 값을 비워 둡니다.
