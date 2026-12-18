@@ -133,11 +133,17 @@ function render() {
   const turn = game.turn && (!online || (room?.ready && connected)) ? game.turn : 0;
   document.body.dataset.mode = mode;
   document.body.classList.toggle("in-room", Boolean(room));
+  const statusPanel = $("status-panel");
+  const statusColumn = online ? $("board-column") : $("game-sidebar");
+  if (statusPanel.parentElement !== statusColumn) {
+    if (online) statusColumn.append(statusPanel);
+    else statusColumn.prepend(statusPanel);
+  }
   $("lobby").hidden = !lobby;
   $("game-layout").hidden = lobby;
-  $("page-title").textContent = lobby ? "친구 대국" : online ? seated ? "친구와 한 판" : "대국 관전" : modeNames[mode];
+  $("page-title").textContent = lobby ? "온라인 대전" : online ? room.blackName + "님의 방" : modeNames[mode];
   $("page-description").textContent = lobby ? "공개방에 참가하거나 6자리 방 번호를 입력하세요." :
-    online ? room.ready ? "15×15 바둑판에서 진행 중인 친구 대국입니다." : "친구가 입장하면 대국이 시작됩니다." : "같은 색 돌을 다섯 개 이어 보세요.";
+    online ? room.ready ? seated ? "친구 대국" : "대국 관전 중" : "친구가 입장하면 대국이 시작됩니다." : "같은 색 돌을 다섯 개 이어 보세요.";
   $("board-mode").textContent = modeNames[mode];
   $("rule-label").textContent = "15 × 15 · " + (online && room?.rule === "renju" ? "렌주" : "자유룰");
   $("status-title").textContent = title;
@@ -263,6 +269,8 @@ function renderResult(game, title) {
   const key = mode + ":" + (room?.code || "") + ":" + game.endedAt;
   const elapsed = Math.max(0, Math.floor(((game.endedAt || 0) - (game.startedAt || game.endedAt || 0)) / 1000));
   const pending = online && seated && room.rematch === room.color;
+  const mine = online ? room.color : 1;
+  overlay.dataset.outcome = game.draw || !seated || mode === "local" ? "neutral" : game.winner === mine ? "win" : "loss";
   $("result-title").textContent = title;
   $("result-moves").textContent = game.moves.length + "수";
   $("result-time").textContent = String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
@@ -276,6 +284,14 @@ function renderResult(game, title) {
     lastResult = key;
     overlay.hidden = false;
     setResultCollapsed(!newResult);
+    if (newResult) requestAnimationFrame(() => {
+      if (overlay.hidden || overlay.classList.contains("is-collapsed")) return;
+      const card = $("result-dialog");
+      const arrowBottom = $("result-toggle").getBoundingClientRect().bottom;
+      if (card.getBoundingClientRect().top < 12 || arrowBottom > innerHeight - 12) {
+        card.scrollIntoView({ block: "center", inline: "nearest" });
+      }
+    });
   }
 }
 
@@ -491,7 +507,7 @@ function renderLobby() {
     occupancy.textContent = entry.full ? "2 / 2" : "1 / 2";
     const join = document.createElement("button");
     join.type = "button";
-    join.className = "secondary";
+    join.className = entry.full ? "secondary" : "primary";
     join.textContent = entry.full ? "관전" : "참가";
     join.setAttribute("aria-label", name.textContent + " " + join.textContent);
     join.addEventListener("click", () => enterRoom("/" + entry.code + "/join", { name: lobbyName(), watch: Boolean(entry.full) }));
