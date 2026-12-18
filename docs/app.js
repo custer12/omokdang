@@ -6,7 +6,7 @@ const board = $("intersections");
 const cells = [];
 const modes = [...document.querySelectorAll("[data-mode]")];
 const games = { ai: newGame(), local: newGame() };
-const modeNames = { ai: "컴퓨터 대국", online: "친구 대국", local: "둘이서 대국" };
+const modeNames = { ai: "컴퓨터 대국", online: "온라인 대전", local: "둘이서 대국" };
 let mode = "online";
 let room = null;
 let roomBusy = false;
@@ -99,9 +99,9 @@ for (let y = 0; y < SIZE; y++) {
 
 function status(game) {
   if (mode === "online") {
-    if (!room) return ["친구 대국 준비", "방을 만들거나 번호를 입력하세요.", 0];
+    if (!room) return ["온라인 대전 준비", "방을 만들거나 번호를 입력하세요.", 0];
     if (!connected) return ["다시 연결하는 중", "잠시 후 대국이 자동으로 갱신됩니다.", room.color];
-    if (!room.ready) return ["친구 입장 대기 중", "6자리 방 번호를 친구에게 알려주세요.", 1];
+    if (!room.ready) return ["상대 입장 대기 중", "6자리 방 번호를 상대에게 알려주세요.", 1];
   }
   if (game.draw) return ["무승부", game.agreed ? "두 사람이 무승부에 동의했어요." : "바둑판이 모두 찼어요.", 0];
   if (game.winner) {
@@ -113,8 +113,9 @@ function status(game) {
   if (mode === "local") return [colorName(game.turn) + " 차례", "돌을 놓을 곳을 선택하세요.", game.turn];
   if (mode === "online" && !room.color) return [colorName(game.turn) + " 차례", "대국을 관전하고 있어요.", game.turn];
   if (game.turn === (mode === "online" ? room.color : 1)) return ["당신의 차례", colorName(game.turn) + "돌을 놓을 곳을 선택하세요.", game.turn];
-  return mode === "ai" ? ["컴퓨터의 차례", "다음 수를 생각하고 있어요.", 2] :
-    ["친구의 차례", "친구가 돌을 놓을 때까지 기다려 주세요.", game.turn];
+  if (mode === "ai") return ["컴퓨터의 차례", "다음 수를 생각하고 있어요.", 2];
+  const opponent = room.color === 1 ? room.whiteName : room.blackName;
+  return [opponent + "님의 차례", "상대가 돌을 놓을 때까지 기다려 주세요.", game.turn];
 }
 
 function canPlay(game) {
@@ -143,7 +144,7 @@ function render() {
   $("game-layout").hidden = lobby;
   $("page-title").textContent = lobby ? "온라인 대전" : online ? room.blackName + "님의 방" : modeNames[mode];
   $("page-description").textContent = lobby ? "공개방에 참가하거나 6자리 방 번호를 입력하세요." :
-    online ? room.ready ? seated ? "친구 대국" : "대국 관전 중" : "친구가 입장하면 대국이 시작됩니다." : "같은 색 돌을 다섯 개 이어 보세요.";
+    online ? room.ready ? seated ? "온라인 대전" : "대국 관전 중" : "상대가 입장하면 대국이 시작됩니다." : "같은 색 돌을 다섯 개 이어 보세요.";
   $("board-mode").textContent = modeNames[mode];
   $("rule-label").textContent = "15 × 15 · " + (online && room?.rule === "renju" ? "렌주" : "자유룰");
   $("status-title").textContent = title;
@@ -173,9 +174,9 @@ function render() {
   $("rematch-button").disabled = roomBusy || !connected || room?.rematch === room?.color;
   if (room) {
     $("room-code").textContent = room.code;
-    $("room-detail").textContent = room.ready ? seated ? "내 돌은 " + colorName(room.color) + "입니다." : "관전 중입니다." : "친구에게 이 번호를 알려주세요.";
+    $("room-detail").textContent = room.ready ? seated ? "내 돌은 " + colorName(room.color) + "입니다." : "관전 중입니다." : "상대에게 이 번호를 알려주세요.";
     $("rematch-button").querySelector("span").textContent = !room.rematch ? "다시 두기" :
-      room.rematch === room.color ? "친구 응답 대기" : "재대국 수락";
+      room.rematch === room.color ? "상대 응답 대기" : "재대국 수락";
   }
   renderChat();
   renderResult(game, title);
@@ -237,7 +238,7 @@ function render() {
 function renderChat() {
   if (mode !== "online" || !room) return;
   $("chat-room-code").textContent = "#" + room.code;
-  $("chat-status").textContent = !room.ready ? "친구가 입장하면 메시지를 보낼 수 있어요." :
+  $("chat-status").textContent = !room.ready ? "상대가 입장하면 메시지를 보낼 수 있어요." :
     room.color ? "이 방의 두 플레이어가 대화할 수 있어요." : "관전 중에는 메시지를 읽을 수 있어요.";
   $("chat-form").hidden = !room.color;
   for (const input of $("chat-form").elements) input.disabled = !room.ready || chatBusy || !connected;
@@ -278,7 +279,7 @@ function renderResult(game, title) {
   $("result-again").disabled = online && (roomBusy || pending || !connected);
   $("result-again").textContent = !online || !room.rematch ? "다시 두기" : pending ? "다시 두기" : "재대국 수락";
   $("result-detail").hidden = !pending;
-  $("result-detail").textContent = "친구의 응답을 기다리는 중입니다.";
+  $("result-detail").textContent = "상대의 응답을 기다리는 중입니다.";
   if (key !== lastResult || overlay.hidden) {
     const newResult = key !== lastResult;
     lastResult = key;
@@ -484,6 +485,17 @@ function lobbyName() {
   return name;
 }
 
+function askToJoin(code, title) {
+  if (roomBusy) return;
+  const dialog = $("join-dialog");
+  const input = $("join-nickname");
+  dialog.dataset.code = code;
+  $("join-target").textContent = title;
+  input.value = $("display-name").value.trim() || read(sessionStorage, "omok-name") || "";
+  input.setCustomValidity("");
+  dialog.showModal();
+}
+
 function renderLobby() {
   const query = $("room-search").value.trim().toLocaleLowerCase("ko");
   const matches = publicRooms.filter((entry) => entry.black_name.toLocaleLowerCase("ko").includes(query) || entry.code.includes(query));
@@ -495,22 +507,26 @@ function renderLobby() {
     query ? "검색 조건에 맞는 방이 없어요." : "열려 있는 공개방이 없어요. 먼저 방을 만들어 보세요.";
   $("room-list").replaceChildren(...matches.map((entry) => {
     const item = document.createElement("li");
-    item.className = "listed-room";
+    item.className = entry.full ? "listed-room" : "listed-room waiting";
     const info = document.createElement("div");
     const name = document.createElement("strong");
     name.textContent = entry.black_name + "님의 방";
     const meta = document.createElement("small");
-    meta.textContent = (entry.rule === "renju" ? "렌주" : "오목") + (entry.spectate ? " · 관전 허용" : "");
+    const rule = entry.rule === "renju" ? "렌주" : "오목";
+    meta.textContent = "#" + entry.code + " · " + rule + (entry.spectate ? " · 관전 허용" : "");
     info.append(name, meta);
     const occupancy = document.createElement("span");
     occupancy.className = "occupancy";
-    occupancy.textContent = entry.full ? "2 / 2" : "1 / 2";
+    occupancy.textContent = entry.full ? "관전 가능" : "참가 대기";
     const join = document.createElement("button");
     join.type = "button";
     join.className = entry.full ? "secondary" : "primary";
     join.textContent = entry.full ? "관전" : "참가";
     join.setAttribute("aria-label", name.textContent + " " + join.textContent);
-    join.addEventListener("click", () => enterRoom("/" + entry.code + "/join", { name: lobbyName(), watch: Boolean(entry.full) }));
+    join.addEventListener("click", () => {
+      if (entry.full) enterRoom("/" + entry.code + "/join", { watch: true });
+      else askToJoin(entry.code, name.textContent);
+    });
     item.append(info, occupancy, join);
     return item;
   }));
@@ -590,7 +606,7 @@ $("create-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const name = lobbyName();
   if (!name) {
-    setRoomMessage("이름을 입력해 주세요.");
+    setRoomMessage("닉네임을 입력해 주세요.");
     $("display-name").focus();
     return;
   }
@@ -602,7 +618,23 @@ $("room-input").addEventListener("input", (event) => {
 $("join-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const code = $("room-input").value;
-  if (/^\d{6}$/.test(code)) enterRoom("/" + code + "/join", { name: lobbyName() });
+  if (/^\d{6}$/.test(code)) askToJoin(code, "방 번호 " + code);
+});
+$("join-nickname").addEventListener("input", (event) => event.target.setCustomValidity(""));
+$("nickname-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const dialog = $("join-dialog");
+  const input = $("join-nickname");
+  const name = input.value.trim();
+  if (!name) {
+    input.setCustomValidity("닉네임을 입력해 주세요.");
+    input.reportValidity();
+    return;
+  }
+  $("display-name").value = name;
+  save(sessionStorage, "omok-name", name);
+  dialog.close();
+  enterRoom("/" + dialog.dataset.code + "/join", { name });
 });
 $("copy-room").addEventListener("click", async () => {
   try {
@@ -618,7 +650,7 @@ $("copy-room").addEventListener("click", async () => {
   }
 });
 $("resign-button").addEventListener("click", async () => {
-  if (await confirmAction("기권할까요?", "친구의 승리로 대국이 끝납니다.", "기권")) roomAction("resign");
+  if (await confirmAction("기권할까요?", "상대의 승리로 대국이 끝납니다.", "기권")) roomAction("resign");
 });
 $("rematch-button").addEventListener("click", () => roomAction("rematch"));
 $("draw-button").addEventListener("click", () => roomAction("draw"));

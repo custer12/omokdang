@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#192f46">
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="방 번호로 친구를 만나거나 컴퓨터와 연습할 수 있는 15×15 오목.">
   <title>오목 온라인 · 오목과 렌주</title>
-  <link rel="stylesheet" href="./style.css">
-  <script type="module" src="./app.js"></script>
+  <link rel="stylesheet" href="./style.css?v=lobby-3">
+  <script type="module" src="./app.js?v=lobby-3"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -29,6 +29,11 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand" aria-label="오목 온라인"><span class="brand-mark"><i></i><i></i><i></i><i></i></span><span>오목 온라인</span></div>
+      <nav class="modes" aria-label="대국 모드">
+        <button data-mode="online" aria-pressed="true"><svg><use href="#people"/></svg>온라인 대전</button>
+        <button data-mode="ai" aria-pressed="false"><svg><use href="#bot"/></svg>컴퓨터</button>
+        <button data-mode="local" aria-pressed="false"><svg><use href="#board-icon"/></svg>둘이서</button>
+      </nav>
       <div class="header-actions">
         <button id="sound" class="header-button icon-button" aria-label="착수음 켜기" aria-pressed="false"><svg><use href="#mute"/></svg></button>
         <button id="help-button" class="header-button"><svg><use href="#help"/></svg><span>게임 방법</span></button>
@@ -41,17 +46,12 @@
         <h1 id="page-title">온라인 대전</h1>
         <p id="page-description">공개방에 참가하거나 6자리 방 번호를 입력하세요.</p>
       </div>
-      <div class="modes" role="group" aria-label="대국 모드">
-        <button data-mode="ai" aria-pressed="false"><svg><use href="#bot"/></svg>컴퓨터</button>
-        <button data-mode="online" aria-pressed="true"><svg><use href="#people"/></svg>친구 대국</button>
-        <button data-mode="local" aria-pressed="false"><svg><use href="#board-icon"/></svg>둘이서</button>
-      </div>
     </section>
-    <section id="lobby" hidden aria-label="친구 대국 대기실">
+    <section id="lobby" hidden aria-label="온라인 대전 대기실">
       <div class="panel lobby-create">
-        <div class="section-heading"><h2>대국방 만들기</h2><span class="board-meta">15 × 15</span></div>
+        <h2>새 대국방 만들기</h2>
         <form id="create-form">
-          <div class="lobby-name"><label for="display-name">이름</label><input id="display-name" maxlength="20" placeholder="대국에 사용할 이름" required><button id="create-room" class="primary"><svg><use href="#plus"/></svg>방 만들기</button></div>
+          <div class="lobby-name"><label class="visually-hidden" for="display-name">닉네임</label><input id="display-name" maxlength="20" placeholder="대국에 사용할 닉네임" autocomplete="nickname" required><button id="create-room" class="primary">방 만들기</button></div>
           <div class="lobby-options">
             <label class="option"><input id="private-room" type="checkbox">비공개</label>
             <div class="lobby-rule-options">
@@ -62,7 +62,7 @@
         </form>
       </div>
       <div class="panel room-list-panel">
-        <div class="section-heading"><h2>공개 대국방</h2><button id="refresh-lobby" class="secondary"><svg><use href="#restart"/></svg>새로고침</button></div>
+        <div class="section-heading lobby-list-heading"><h2>공개 대국방</h2><button id="refresh-lobby" class="secondary"><svg><use href="#restart"/></svg>새로고침</button></div>
         <div class="lobby-tools">
           <input id="room-search" type="search" aria-label="방 이름 검색" placeholder="방 이름 검색">
           <form id="join-form">
@@ -141,10 +141,10 @@
           </div>
         </section>
         <section id="room-controls" class="panel controls-panel" hidden>
-          <h2>친구 대국</h2>
+          <h2>대국방 정보</h2>
           <div id="room-active" hidden>
             <div class="room-number"><div><small>방 번호</small><strong id="room-code"></strong></div><button id="copy-room" class="secondary icon-button" aria-label="방 번호 복사" title="방 번호 복사"><svg><use href="#copy"/></svg></button></div>
-            <p id="room-detail" class="room-detail">친구에게 이 번호를 알려주세요.</p>
+            <p id="room-detail" class="room-detail">상대에게 이 번호를 알려주세요.</p>
             <div class="actions">
               <button id="rematch-button" class="primary" hidden><svg><use href="#restart"/></svg><span>다시 두기</span></button>
               <button id="draw-button" class="secondary" hidden>무승부 제안</button>
@@ -173,6 +173,15 @@
       <li>공개방은 목록에서 참가할 수 있습니다. 비공개방은 6자리 방 번호를 입력하세요.</li>
     </ul>
     <form method="dialog"><button class="primary wide">확인</button></form>
+  </dialog>
+  <dialog id="join-dialog" aria-labelledby="join-title">
+    <div class="dialog-heading"><h2 id="join-title">대국방 참가</h2><form method="dialog"><button class="secondary icon-button" aria-label="닫기"><svg><use href="#close"/></svg></button></form></div>
+    <p id="join-target"></p>
+    <form id="nickname-form">
+      <label for="join-nickname">닉네임</label>
+      <input id="join-nickname" autocomplete="nickname" maxlength="20" placeholder="대국에 사용할 닉네임" required autofocus>
+      <button class="primary wide">참가</button>
+    </form>
   </dialog>
   <dialog id="confirm-dialog">
     <div class="dialog-heading"><h2 id="confirm-title"></h2></div>
