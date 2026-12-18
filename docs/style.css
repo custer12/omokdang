@@ -164,7 +164,7 @@ input:not([type="checkbox"]) { min-width: 0; flex: 1; color: var(--dark); paddin
 .lobby-name { display: grid; grid-template-columns: auto minmax(120px, 1fr) auto; align-items: center; gap: 10px; margin-top: 13px; max-width: 640px; }
 .lobby-name label, .lobby-options { font-size: .875rem; font-weight: 700; }
 .lobby-options { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 19px; margin-top: 10px; max-width: 640px; }
-.lobby-options .level { margin-left: auto; }
+.lobby-rule-options { display: inline-flex; align-items: center; gap: 12px; }
 .option { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .option input { margin: 0; width: 17px; height: 17px; accent-color: var(--green); }
 .room-list-panel { padding: 21px; }

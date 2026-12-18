@@ -53,8 +53,10 @@
           <div class="lobby-name"><label for="display-name">이름</label><input id="display-name" maxlength="20" placeholder="대국에 사용할 이름" required><button id="create-room" class="primary"><svg><use href="#plus"/></svg>방 만들기</button></div>
           <div class="lobby-options">
             <label class="option"><input id="private-room" type="checkbox">비공개</label>
-            <label class="option"><input id="allow-spectate" type="checkbox" checked>관전 허용</label>
-            <label class="level">규칙 <select id="room-rule"><option value="free">오목</option><option value="renju">렌주</option></select></label>
+            <div class="lobby-rule-options">
+              <label class="option"><input id="allow-spectate" type="checkbox" checked>관전 허용</label>
+              <label class="level">규칙 <select id="room-rule"><option value="free">오목</option><option value="renju">렌주</option></select></label>
+            </div>
           </div>
         </form>
       </div>
