@@ -78,9 +78,9 @@ export async function rooms(request, db) {
   if (!action && (color || room.spectate && new URL(request.url).searchParams.get("watch") === "1")) return view(room, color);
   if (!color) return error("방 번호를 입력해 먼저 참가해 주세요.", 403);
   if (action === "close") {
-    if (color !== 1) return error("방장만 방을 닫을 수 있어요.", 403);
-    const closed = await db.prepare("DELETE FROM rooms WHERE code = ? AND black = ? AND white IS NULL").bind(code, token).run();
-    return closed.meta.changes ? json({ closed: true }) : error("친구가 이미 입장했어요.", 409);
+    const closed = await db.prepare("DELETE FROM rooms WHERE code = ? AND (black = ? OR white = ?)")
+      .bind(code, token, token).run();
+    return closed.meta.changes ? json({ closed: true }) : error("대국방이 닫혔어요.", 404);
   }
   if (!room.white) return error("친구가 입장하면 대국을 시작할 수 있어요.", 409);
   if (action === "chat") {
