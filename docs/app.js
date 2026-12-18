@@ -9,6 +9,7 @@ const games = { ai: newGame(), local: newGame() };
 const modeNames = { ai: "컴퓨터 대국", online: "온라인 대전", local: "둘이서 대국" };
 let mode = "online";
 let room = null;
+let roomTimeOrigin = 0;
 let roomBusy = false;
 let chatBusy = false;
 let publicRooms = [];
@@ -179,6 +180,7 @@ function render() {
       room.rematch === room.color ? "상대 응답 대기" : "재대국 수락";
   }
   renderChat();
+  renderRoomScore();
   renderResult(game, title);
   for (const button of modes) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
 
@@ -259,6 +261,38 @@ function renderChat() {
   list.parentElement.scrollTop = list.parentElement.scrollHeight;
 }
 
+function formatMatchTime(game, currentTime) {
+  const end = game.endedAt ?? currentTime ?? game.startedAt;
+  const seconds = game.startedAt ? Math.max(0, Math.floor((end - game.startedAt) / 1000)) : 0;
+  const minutes = Math.floor(seconds / 60);
+  const clock = [String(minutes % 60).padStart(2, "0"), String(seconds % 60).padStart(2, "0")].join(":");
+  return minutes >= 60 ? Math.floor(minutes / 60) + ":" + clock : clock;
+}
+
+function renderMatchClock() {
+  if (mode !== "online" || !room) return;
+  const time = $("match-time");
+  const elapsed = formatMatchTime(room.game, roomTimeOrigin + performance.now());
+  if (time.textContent !== elapsed) time.textContent = elapsed;
+}
+
+function renderRoomScore() {
+  const visible = mode === "online" && Boolean(room);
+  $("match-clock").hidden = !visible;
+  $("room-score").hidden = !visible;
+  if (!visible) return;
+  renderMatchClock();
+  const { blackWins = 0, whiteWins = 0, draws = 0 } = room.score ?? {};
+  $("score-black-name").textContent = room.blackName || "흑";
+  $("score-white-name").textContent = room.whiteName || "입장 대기";
+  $("score-black-wins").textContent = blackWins;
+  $("score-black-draws").textContent = draws;
+  $("score-black-losses").textContent = whiteWins;
+  $("score-white-wins").textContent = whiteWins;
+  $("score-white-draws").textContent = draws;
+  $("score-white-losses").textContent = blackWins;
+}
+
 function renderResult(game, title) {
   const overlay = $("result-overlay");
   if (!game.winner && !game.draw) {
@@ -268,13 +302,12 @@ function renderResult(game, title) {
   const online = mode === "online";
   const seated = !online || Boolean(room.color);
   const key = mode + ":" + (room?.code || "") + ":" + game.endedAt;
-  const elapsed = Math.max(0, Math.floor(((game.endedAt || 0) - (game.startedAt || game.endedAt || 0)) / 1000));
   const pending = online && seated && room.rematch === room.color;
   const mine = online ? room.color : 1;
   overlay.dataset.outcome = game.draw || !seated || mode === "local" ? "neutral" : game.winner === mine ? "win" : "loss";
   $("result-title").textContent = title;
   $("result-moves").textContent = game.moves.length + "수";
-  $("result-time").textContent = String(Math.floor(elapsed / 60)).padStart(2, "0") + ":" + String(elapsed % 60).padStart(2, "0");
+  $("result-time").textContent = formatMatchTime(game);
   $("result-again").hidden = !seated;
   $("result-again").disabled = online && (roomBusy || pending || !connected);
   $("result-again").textContent = !online || !room.rematch ? "다시 두기" : pending ? "다시 두기" : "재대국 수락";
@@ -419,6 +452,9 @@ function acceptRoom(value) {
     const game = room.version > value.version ? room : value;
     value = { ...game, chat: chat.chat, chatVersion: chat.chatVersion };
     if (mode === "online" && room.game.moves.length < value.game.moves.length) clickSound();
+  }
+  if (room?.code !== value.code || room?.game.startedAt !== value.game.startedAt) {
+    roomTimeOrigin = (value.serverTime ?? Date.now()) - performance.now();
   }
   room = value;
   connected = true;
@@ -777,3 +813,4 @@ updateSound();
 render();
 restoreRoom();
 pollRoom();
+setInterval(renderMatchClock, 250);

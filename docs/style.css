@@ -142,6 +142,20 @@ body.in-room .board-heading { min-height: 34px; padding-bottom: 6px; }
 .panel { padding: 18px 19px; }
 h2 { font-size: 1rem; font-weight: 850; letter-spacing: -.045em; }
 .status-panel { padding: 14px; }
+.match-clock {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;
+  color: var(--navy); background: #eef4fa; border-radius: 6px;
+  font-size: .9375rem; font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.match-clock svg { width: 16px; height: 16px; }
+.room-score { width: 100%; margin-top: 11px; border-collapse: collapse; font-size: .875rem; }
+.room-score :is(th, td) { padding: 6px 8px; border-top: 1px solid #e7edf3; }
+.room-score thead { color: var(--muted); }
+.room-score :is(th, td):first-child { text-align: left; padding-left: 2px; }
+.room-score :is(th, td):not(:first-child) { text-align: center; width: 12%; font-variant-numeric: tabular-nums; }
+.room-score td { font-weight: 700; }
+.score-player { display: flex; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.score-player .stone { width: 13px; height: 13px; }
 .turn-status { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin: 8px 0; border-radius: 7px; background: #f0f6fc; }
 .turn-status > .stone { width: 28px; height: 28px; }
 .turn-status > div { min-width: 0; overflow-wrap: anywhere; }
